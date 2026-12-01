@@ -7,17 +7,20 @@ import { bookingTimeSortKey } from "@/components/bookings/format";
 import { cn } from "@/components/ui/cn";
 import type { BookingListItem, BookingNote, NextEventBrief } from "@/lib/types";
 import { AgendaKindSwitch } from "./AgendaKindSwitch";
+import { AgendaMealSwitch } from "./AgendaMealSwitch";
 import {
   agendaHref,
   capitalize,
   dayCountLabel,
   filterBookings,
+  filterByMeal,
   formatIt,
   groupByDate,
   isRangeInside,
   monthGridRange,
   toDate,
   type AgendaKindFilter,
+  type AgendaMealFilter,
   type IsoRange,
 } from "./agenda-utils";
 import { DaySummary } from "./DaySummary";
@@ -30,6 +33,8 @@ export interface KitchenAgendaProps {
   initialDate: string;
   /** Filtro per tipo all'apertura (query `tipo`). */
   initialKind: AgendaKindFilter;
+  /** Filtro pasto all'apertura (query `pasto`). */
+  initialMeal: AgendaMealFilter;
   today: string;
   /** Griglia mensile caricata dal server: navigare dentro questo intervallo non richiede rete. */
   loadedRange: IsoRange;
@@ -62,6 +67,7 @@ function groupNotes(notes: BookingNote[]): Map<string, BookingNote[]> {
 export function KitchenAgenda({
   initialDate,
   initialKind,
+  initialMeal,
   today,
   loadedRange,
   bookings,
@@ -74,6 +80,7 @@ export function KitchenAgenda({
   const [isPending, startTransition] = useTransition();
   const [selected, setSelected] = useState(initialDate);
   const [kind, setKind] = useState<AgendaKindFilter>(initialKind);
+  const [meal, setMeal] = useState<AgendaMealFilter>(initialMeal);
   // Il calendario conta solo gli eventi: riceve tutti i banchetti.
   const allByDate = useMemo(() => groupByDate(bookings), [bookings]);
   const notesByBooking = useMemo(() => groupNotes(notes), [notes]);
@@ -81,7 +88,7 @@ export function KitchenAgenda({
 
   const navigate = useCallback(
     (target: string, nextKind: AgendaKindFilter = kind) => {
-      const href = agendaHref({ date: target, view: "day", kind: nextKind });
+      const href = agendaHref({ date: target, view: "day", kind: nextKind, meal });
       if (isRangeInside(monthGridRange(target), loadedRange)) {
         setSelected(target);
         setKind(nextKind);
@@ -92,8 +99,14 @@ export function KitchenAgenda({
         router.push(href, { scroll: false });
       });
     },
-    [kind, loadedRange, router],
+    [kind, meal, loadedRange, router],
   );
+
+  // Il filtro pasto non cambia i dati caricati: solo stato e URL (come nell'agenda di sala e admin).
+  const onMealChange = (next: AgendaMealFilter) => {
+    setMeal(next);
+    window.history.replaceState(window.history.state, "", agendaHref({ date: selected, view: "day", kind, meal: next }));
+  };
 
   // Pranzo, poi cena; appuntamenti per ora; senza pasto né orario in fondo alla giornata (come nell'agenda).
   const dayItems = [...(allByDate.get(selected) ?? [])].sort((a, b) => {
@@ -101,7 +114,8 @@ export function KitchenAgenda({
     const kb = bookingTimeSortKey(b);
     return ka === kb ? 0 : ka < kb ? -1 : 1;
   });
-  const items = filterBookings(dayItems, kind);
+  const kindItems = filterBookings(dayItems, kind);
+  const items = filterByMeal(kindItems, meal);
   const events = items.filter((b) => b.kind === "evento");
   const others = items.filter((b) => b.kind !== "evento");
   const headline = capitalize(formatIt(toDate(selected), "EEEE d MMMM"));
@@ -147,8 +161,18 @@ export function KitchenAgenda({
           {/* Riepilogo della giornata, con i menù in dimensione grande per la cucina. */}
           <DaySummary bookings={items} menuSize="lg" />
 
+          {/* Filtro pasto "Tutti · Pranzo · Cena", come nell'agenda di sala e admin. */}
+          <AgendaMealSwitch value={meal} onChange={onMealChange} />
+
           {items.length === 0 ? (
-            <EmptyDay kind={kind} nextEvent={nextEvent} selected={selected} onOpen={(iso) => navigate(iso)} />
+            <EmptyDay
+              kind={kind}
+              meal={meal}
+              hasBookings={kindItems.length > 0}
+              nextEvent={nextEvent}
+              selected={selected}
+              onOpen={(iso) => navigate(iso)}
+            />
           ) : (
             <>
               {events.length > 0 && (

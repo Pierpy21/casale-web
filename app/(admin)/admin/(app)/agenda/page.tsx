@@ -39,9 +39,10 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
     const kitchenNotes = await getBookingNotesFor(kitchenBookings.map((b) => b.id));
     return (
       <KitchenAgenda
-        key={`${day}|${kind}`}
+        key={`${day}|${kind}|${meal}`}
         initialDate={day}
         initialKind={kind}
+        initialMeal={meal}
         today={today}
         loadedRange={kitchenRange}
         bookings={kitchenBookings}
