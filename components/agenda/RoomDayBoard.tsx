@@ -9,6 +9,7 @@ import { cn } from "@/components/ui";
 import type { BookingListItem, Room } from "@/lib/types";
 import { SALA_PARAM, SALA_WITHOUT } from "./agenda-utils";
 import { ReservationList } from "./ReservationList";
+import { EventSheetButton } from "./EventSheetButton";
 import { ReservationSheetButton } from "./ReservationSheetButton";
 
 export interface RoomDayBoardProps {
@@ -202,12 +203,15 @@ export function RoomDayBoard({ items, rooms, selected, canAssignRooms, canDelete
 
   // Il foglio prenotazioni copre tutta la giornata (tutte le sale): sta qui, sopra la griglia o le pillole, non dentro una sala.
   const showSheetButton = canAssignRooms && groups.some((group) => group.reservations.length > 0);
+  // Foglio eventi (lo stesso della cucina): questa vista è solo del ruolo sala, ammesso da canViewEventSheet.
+  const showEventSheetButton = items.some((b) => b.kind === "evento" && b.status !== "annullato");
 
   return (
     <div ref={rootRef} className="flex min-w-0 scroll-mt-40 flex-col gap-5">
-      {showSheetButton && (
-        <div className="flex justify-end">
-          <ReservationSheetButton date={selected} />
+      {(showSheetButton || showEventSheetButton) && (
+        <div className="flex flex-wrap justify-end gap-2">
+          {showEventSheetButton && <EventSheetButton date={selected} />}
+          {showSheetButton && <ReservationSheetButton date={selected} />}
         </div>
       )}
       {open ? (
