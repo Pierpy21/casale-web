@@ -46,7 +46,7 @@ export default async function AppLayout({
     // Pagine di creazione senza data: offline il service worker le usa per qualsiasi data (vedi NewBookingForm).
     ...BOOKING_KINDS.filter((kind) => canCreateBooking(profile, kind))
       .map((kind) => `/admin/prenotazioni/nuova?tipo=${kind}`),
-    // Anteprime dei fogli della settimana (foglio eventi per admin e cucina, foglio prenotazioni per admin e sala).
+    // Anteprime dei fogli della settimana (foglio eventi per admin, cucina e sala; foglio prenotazioni per admin e sala).
     ...(canViewEventSheet(profile) ? buildSheetWarmUrls(today, "/api/events") : []),
     ...(canAssignRoom(profile, "normale") ? buildSheetWarmUrls(today, "/api/reservations") : []),
   ];
