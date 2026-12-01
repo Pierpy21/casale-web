@@ -95,9 +95,9 @@ export function canAssignRoom(p: Profile, kind: BookingKind): boolean {
   return isAdmin(p) || (p.active && (p.role === "sala" || p.role === "amministratore_cucina"));
 }
 
-/** Foglio eventi del giorno (export PDF/DOCX per la cucina): admin e cucina attivi. La sala non lo esporta. */
+/** Foglio eventi del giorno (export PDF/DOCX, senza prezzi né telefono): admin, cucina e sala attivi. */
 export function canViewEventSheet(p: Profile): boolean {
-  return p.active && (p.role === "admin" || isKitchenRole(p));
+  return p.active && (p.role === "admin" || p.role === "sala" || isKitchenRole(p));
 }
 
 /** Giacenza: admin, cucina e amministratore cucina (leggere, inviare report). */
